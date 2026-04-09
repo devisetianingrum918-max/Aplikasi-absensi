@@ -1,0 +1,498 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>DAAR AL MUSTHOFA - Premium Management System</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <script src="https://cdn.jsdelivr.net/npm/sweetalert2@11"></script>
+    <script src="https://unpkg.com/html5-qrcode"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:wght@300;400;600;700;800&display=swap');
+        
+        body { font-family: 'Plus Jakarta Sans', sans-serif; background: #f8fafc; color: #1e293b; }
+        .glass-card { background: white; border-radius: 30px; border: 1px solid #f1f5f9; box-shadow: 0 10px 25px -5px rgba(0,0,0,0.02); }
+        .nav-active { background: #059669; color: white; box-shadow: 0 10px 20px -5px rgba(5, 150, 105, 0.4); }
+        .gradient-text { background: linear-gradient(135deg, #059669 0%, #10b981 100%); -webkit-background-clip: text; -webkit-text-fill-color: transparent; }
+        
+        #toast-success { 
+            position: fixed; top: 0; left: 0; width: 100%; height: 100%; 
+            background: rgba(16, 185, 129, 0.98); color: white; 
+            display: none; flex-direction: column; justify-content: center; 
+            align-items: center; z-index: 9999; animation: zoomIn 0.3s cubic-bezier(0.175, 0.885, 0.32, 1.275); 
+        }
+        @keyframes zoomIn { from { opacity: 0; transform: scale(0.5); } to { opacity: 1; transform: scale(1); } }
+        
+        .input-group { position: relative; width: 100%; margin-bottom: 5px; }
+        .input-group label { 
+            position: absolute; top: -10px; left: 15px; background: white; 
+            padding: 0 8px; font-size: 10px; font-weight: 800; color: #059669; 
+            text-transform: uppercase; letter-spacing: 1px; z-index: 10;
+        }
+        .input-group input, .input-group select { 
+            width: 100%; padding: 18px; border-radius: 18px; border: 2px solid #f1f5f9;
+            font-weight: 700; outline: none; transition: all 0.3s; background: #fff;
+        }
+        .input-group input:focus { border-color: #059669; box-shadow: 0 8px 15px -5px rgba(5, 150, 105, 0.1); }
+
+        #reader { border-radius: 30px; overflow: hidden; border: none !important; }
+        
+        @media print { 
+            .no-print { display: none !important; } 
+            body { background: white; padding: 0; }
+            main { padding: 0 !important; }
+            #tab-registrasi { display: block !important; }
+            .glass-card { box-shadow: none !important; border: 1px solid #eee !important; break-inside: avoid; }
+            #print-area { display: grid !important; grid-template-columns: repeat(2, 1fr) !important; gap: 10px !important; }
+        }
+        
+        ::-webkit-scrollbar { width: 6px; }
+        ::-webkit-scrollbar-thumb { background: #e2e8f0; border-radius: 10px; }
+    </style>
+</head>
+<body class="flex min-h-screen">
+
+    <div id="toast-success">
+        <i class="fas fa-check-circle text-[180px] mb-6"></i>
+        <h1 class="text-8xl font-black italic uppercase tracking-tighter">BERHASIL!</h1>
+        <p id="toast-member-name" class="text-4xl font-bold mt-4 bg-white/20 px-10 py-2 rounded-full"></p>
+    </div>
+
+    <aside class="w-80 bg-white border-r border-slate-100 hidden md:flex flex-col sticky top-0 h-screen no-print">
+        <div class="p-10 text-center space-y-4">
+            <img src="c:\Users\HP\Downloads\LOGO DAAR.png" alt="Logo" class="h-24 mx-auto object-contain mb-4">
+            <h1 class="text-3xl font-black italic tracking-tighter text-emerald-500">DAAR <span class="text-slate-800">AL MUSTHOFA</span></h1>
+        </div>
+        <nav class="flex-1 px-6 space-y-3">
+            <button onclick="switchTab('dashboard')" id="btn-dashboard" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold transition-all nav-active"><i class="fas fa-th-large"></i> Dashboard</button>
+            <button onclick="switchTab('registrasi')" id="btn-registrasi" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-slate-400 hover:bg-slate-50 transition-all"><i class="fas fa-user-plus"></i> Daftar Santri</button>
+            <button onclick="switchTab('kegiatan')" id="btn-kegiatan" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-slate-400 hover:bg-slate-50 transition-all"><i class="fas fa-calendar-alt"></i> Penjadwalan</button>
+            <button onclick="switchTab('absen')" id="btn-absen" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-slate-400 hover:bg-slate-50 transition-all"><i class="fas fa-qrcode"></i> Scan Absensi</button>
+            <button onclick="switchTab('laporan')" id="btn-laporan" class="w-full flex items-center gap-4 p-4 rounded-2xl font-bold text-slate-400 hover:bg-slate-50 transition-all"><i class="fas fa-file-invoice"></i> Laporan Absensi</button>
+        </nav>
+        <div class="p-8 border-t border-slate-50">
+            <p class="text-[10px] font-green text-slate-600 text-center tracking-[0.3em]">Pondok Pesantren Daar Al Musthofa</p>
+        </div>
+    </aside>
+
+    <main class="flex-1 p-8 md:p-12">
+        <section id="tab-dashboard" class="space-y-8 no-print">
+            <div class="flex justify-between items-end">
+                <div>
+                    <h1 class="text-6xl font-green gradient-text italic tracking-tighter">INFO AKURAT</h1>
+                    <p class="text-slate-400 font-bold uppercase text-[10px] tracking-[0.4em] mt-2">Madep Mantep Marang Pitutur Dawuh Kyai</p>
+                </div>
+                <div class="text-right glass-card p-6 border-none shadow-sm">
+                    <p id="live-clock" class="text-5xl font-black text-emerald-600 leading-none">00:00:00</p>
+                    <p id="live-date" class="text-[11px] font-bold text-slate-400 uppercase tracking-widest mt-2"></p>
+                </div>
+            </div>
+
+            <div class="grid grid-cols-1 md:grid-cols-4 gap-6">
+                <div class="glass-card p-8 bg-emerald-600 text-white border-none shadow-xl">
+                    <h3 id="dash-total" class="text-5xl font-black italic">0</h3>
+                    <p class="text-[10px] font-bold uppercase opacity-70 tracking-widest mt-2">Total Santri</p>
+                </div>
+                <div class="glass-card p-8 bg-emerald-500 text-white border-none shadow-xl">
+                    <h3 id="dash-hadir" class="text-5xl font-black italic">0</h3>
+                    <p class="text-[10px] font-bold uppercase opacity-70 tracking-widest mt-2">Hadir Hari Ini</p>
+                </div>
+                <div class="glass-card p-8 bg-slate-800 text-white border-none shadow-xl">
+                    <h3 id="dash-sesi" class="text-xl font-black text-amber-400 uppercase truncate">--</h3>
+                    <p id="dash-pj" class="text-[10px] font-bold opacity-70 tracking-widest mt-2">Sesi Sedang Aktif</p>
+                </div>
+                <div class="glass-card p-8 bg-rose-500 text-white border-none shadow-xl">
+                    <h3 id="dash-alpa" class="text-5xl font-black italic">0</h3>
+                    <p class="text-[10px] font-bold uppercase opacity-70 tracking-widest mt-2">Belum Absen</p>
+                </div>
+            </div>
+
+            <div class="glass-card p-10 border-l-[15px] border-emerald-600 relative overflow-hidden bg-white">
+                <h4 class="font-black text-emerald-600 uppercase text-xs tracking-widest mb-4 italic flex items-center gap-2">
+                    <span class="w-2 h-2 bg-red-500 rounded-full animate-pulse"></span> Informasi Terbaru
+                </h4>
+                <p id="info-text" class="text-slate-700 font-black text-4xl italic leading-tight max-w-4xl">Sistem Absensi Daar Al Musthofa siap digunakan.</p>
+                <button onclick="editPengumuman()" class="mt-8 bg-slate-50 text-slate-400 px-6 py-2 rounded-full text-[10px] font-black hover:bg-emerald-600 hover:text-white transition-all">EDIT PENGUMUMAN</button>
+            </div>
+        </section>
+
+        <section id="tab-registrasi" class="hidden space-y-8 relative">
+            <button onclick="window.print()" class="no-print fixed bottom-10 right-10 bg-emerald-600 text-white w-20 h-20 rounded-full shadow-2xl hover:scale-110 transition-all z-50 flex items-center justify-center flex-col">
+                <i class="fas fa-print text-2xl"></i>
+                <span class="text-[8px] font-bold mt-1">PRINT</span>
+            </button>
+            <div class="glass-card p-10 no-print">
+                <h3 class="text-3xl font-black mb-10 italic uppercase gradient-text">Pendaftaran Santri Baru</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-x-10 gap-y-8">
+                    <div class="input-group"><label>Nama Lengkap</label><input type="text" id="reg-nama" placeholder="Masukkan nama..."></div>
+                    <div class="input-group"><label>Alamat / Kota</label><input type="text" id="reg-alamat" placeholder="Masukkan alamat..."></div>
+                    <div class="input-group"><label>Kelas Diniyah</label><input type="text" id="reg-kelas" placeholder="Contoh: Kelas A"></div>
+                    <div class="input-group"><label>Nama Kamar</label><input type="text" id="reg-kamar" placeholder="Contoh: 102"></div>
+                </div>
+                <button onclick="tambahMember()" class="w-full mt-12 bg-emerald-600 text-white font-black p-6 rounded-3xl uppercase shadow-2xl hover:bg-emerald-700 transform hover:-translate-y-1 transition-all">Simpan & Cetak ID Card</button>
+            </div>
+            <div id="print-area" class="grid grid-cols-1 md:grid-cols-4 gap-6"></div>
+        </section>
+
+        <section id="tab-kegiatan" class="hidden space-y-8">
+            <div class="glass-card p-10">
+                <h3 class="text-3xl font-black mb-10 italic uppercase gradient-text">Pengaturan Sesi Jadwal</h3>
+                <div class="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-8 mb-10">
+                    <div class="input-group"><label>Nama Kegiatan</label><input type="text" id="keg-nama" placeholder="Contoh: Makan Siang"></div>
+                    <div class="input-group"><label>Jam Mulai</label><input type="time" id="keg-jam"></div>
+                    <div class="input-group"><label>Durasi</label><input type="text" id="keg-durasi" placeholder="Contoh: 30 Menit"></div>
+                    <div class="input-group"><label>Penanggung Jawab</label><input type="text" id="keg-pj" placeholder="Nama PJ..."></div>
+                    <button onclick="tambahKegiatan()" class="lg:col-span-4 bg-slate-800 text-white p-5 rounded-2xl font-black uppercase tracking-[0.2em] hover:bg-black transition-all">Daftarkan Jadwal</button>
+                </div>
+                <div id="list-kegiatan" class="grid grid-cols-1 md:grid-cols-3 gap-6"></div>
+            </div>
+        </section>
+
+        <section id="tab-absen" class="hidden space-y-10">
+            <div class="max-w-4xl mx-auto">
+                <div class="grid grid-cols-1 md:grid-cols-2 gap-10">
+                    <div class="space-y-6">
+                        <div class="glass-card p-8 border-b-8 border-emerald-600 shadow-2xl text-center">
+                            <label class="text-[10px] font-black text-slate-400 uppercase tracking-[0.4em] mb-4 block">Sesi Scan Aktif</label>
+                            <select id="select-sesi" class="w-full bg-transparent text-4xl font-black text-center outline-none text-emerald-600 cursor-pointer" onchange="renderSiswaBelumAbsen()"></select>
+                        </div>
+                        <div class="glass-card p-4 shadow-inner overflow-hidden border-8 border-white bg-black">
+                            <div id="reader"></div>
+                        </div>
+                    </div>
+
+                    <div class="space-y-6">
+                        <div class="glass-card p-8 h-full flex flex-col">
+                            <h3 class="font-black italic uppercase text-emerald-600 mb-6 flex justify-between items-center">
+                                <span>Belum Absen</span>
+                                <span id="count-belum-absen" class="bg-rose-100 text-rose-600 px-3 py-1 rounded-full text-[10px]">0</span>
+                            </h3>
+                            <div id="list-belum-absen" class="flex-1 overflow-y-auto space-y-3 pr-2 max-h-[500px]">
+                                </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+        </section>
+
+        <section id="tab-laporan" class="hidden space-y-8">
+            <div class="glass-card p-10">
+                <h3 class="text-3xl font-black mb-8 italic uppercase gradient-text text-center md:text-left">Laporan Kehadiran</h3>
+                <div class="grid grid-cols-1 md:grid-cols-4 gap-6 items-end mb-10">
+                    <div class="input-group"><label>Pilih Tanggal</label><input type="date" id="filter-tgl" onchange="renderLaporan()"></div>
+                    <div class="input-group"><label>Pilih Sesi</label><select id="filter-sesi" onchange="renderLaporan()"></select></div>
+                    <button onclick="renderRekap('harian')" class="bg-blue-600 text-white p-4 rounded-2xl font-black text-xs uppercase italic hover:bg-blue-700 transition-all shadow-lg shadow-blue-100">Rekap Harian</button>
+                    <button onclick="renderRekap('mingguan')" class="bg-emerald-600 text-white p-4 rounded-2xl font-black text-xs uppercase italic hover:bg-emerald-700 transition-all shadow-lg shadow-emerald-100">Rekap Mingguan</button>
+                    <button onclick="renderRekap('bulanan')" class="bg-slate-800 text-white p-4 rounded-2xl font-black text-xs uppercase italic hover:bg-black transition-all shadow-lg shadow-slate-100">Rekap Bulanan</button>
+                </div>
+                <div class="overflow-hidden border border-slate-100 rounded-[2rem] bg-white">
+                    <table class="w-full text-left">
+                        <thead class="bg-slate-50 text-[10px] font-black uppercase text-slate-400 tracking-widest">
+                            <tr><th class="p-8">Nama Santri</th><th class="p-8">Kamar</th><th class="p-8 text-center">Status</th><th class="p-8 text-right">Jam Scan</th></tr>
+                        </thead>
+                        <tbody id="table-laporan-body" class="divide-y divide-slate-100 font-bold"></tbody>
+                    </table>
+                </div>
+            </div>
+        </section>
+    </main>
+
+    <script>
+        let dbMember = JSON.parse(localStorage.getItem('dbGriyaMember')) || [];
+        let dbAbsen = JSON.parse(localStorage.getItem('dbGriyaAbsen')) || [];
+        let dbKegiatan = JSON.parse(localStorage.getItem('dbGriyaKegiatan')) || [{id: 1, nama: 'Subuh', jam: '04:30', durasi: '1 Jam', pj: 'Ustadz Ahmad'}];
+        let infoLembaga = localStorage.getItem('infoGriya') || "Pondok Pesantren Daar Al Musthofa.";
+        let scanner;
+        let isFirstLoad = true;
+
+        document.getElementById('filter-tgl').value = new Date().toISOString().split('T')[0];
+
+        function save() {
+            localStorage.setItem('dbGriyaMember', JSON.stringify(dbMember));
+            localStorage.setItem('dbGriyaAbsen', JSON.stringify(dbAbsen));
+            localStorage.setItem('dbGriyaKegiatan', JSON.stringify(dbKegiatan));
+            localStorage.setItem('infoGriya', infoLembaga);
+            renderAll();
+            if(!document.getElementById('tab-absen').classList.contains('hidden')) renderSiswaBelumAbsen();
+        }
+
+        function switchTab(id) {
+            document.querySelectorAll('main > section').forEach(s => s.classList.add('hidden'));
+            document.getElementById('tab-' + id).classList.remove('hidden');
+            document.querySelectorAll('aside nav button').forEach(b => b.classList.remove('nav-active'));
+            document.getElementById('btn-' + id).classList.add('nav-active');
+            if(id === 'absen') {
+                startScanner();
+                renderSiswaBelumAbsen();
+            } 
+            if(id === 'laporan') renderLaporan();
+        }
+
+        function startScanner() {
+            if(scanner) return;
+            scanner = new Html5Qrcode("reader");
+            scanner.start({ facingMode: "environment" }, { fps: 25, qrbox: 250 }, (id) => {
+                const m = dbMember.find(x => x.id === id);
+                if(!m) return;
+                absenManual(id, 'HADIR', true);
+            });
+        }
+
+        function absenManual(id, status, isScan = false) {
+            const m = dbMember.find(x => x.id === id);
+            if(!m) return;
+            const sesi = document.getElementById('select-sesi').value;
+            const tgl = new Date().toISOString().split('T')[0];
+            
+            // Hapus jika sudah ada absen di sesi & tgl yang sama (update status)
+            dbAbsen = dbAbsen.filter(a => !(a.id === id && a.tanggal === tgl && a.sesi === sesi));
+            
+            dbAbsen.unshift({ 
+                id, 
+                nama: m.nama, 
+                sesi, 
+                tanggal: tgl, 
+                status: status, // HADIR, IZIN, ALPA
+                waktu: new Date().toLocaleTimeString('id-ID'), 
+                timestamp: Date.now() 
+            });
+            
+            save();
+            if(isScan) {
+                showBigToast(m.nama); 
+                new Audio('https://www.soundjay.com/buttons/beep-07.mp3').play();
+            } else {
+                Swal.fire({ title: 'Tercatat', text: `${m.nama} diset ${status}`, icon: 'success', timer: 1000, showConfirmButton: false });
+            }
+        }
+
+        function renderSiswaBelumAbsen() {
+            const sesi = document.getElementById('select-sesi').value;
+            const tgl = new Date().toISOString().split('T')[0];
+            const sudahAbsenIds = dbAbsen.filter(a => a.tanggal === tgl && a.sesi === sesi).map(a => a.id);
+            const belumAbsen = dbMember.filter(m => !sudahAbsenIds.includes(m.id));
+            
+            document.getElementById('count-belum-absen').innerText = belumAbsen.length;
+            document.getElementById('list-belum-absen').innerHTML = belumAbsen.map(m => `
+                <div class="p-4 bg-slate-50 border border-slate-100 rounded-2xl flex justify-between items-center group hover:bg-white hover:shadow-md transition-all">
+                    <div class="truncate mr-2">
+                        <p class="font-black text-[11px] uppercase text-slate-700 truncate">${m.nama}</p>
+                        <p class="text-[9px] font-bold text-slate-400 uppercase tracking-tighter">${m.kelas} • KM ${m.kamar}</p>
+                    </div>
+                    <div class="flex gap-1 shrink-0">
+                        <button onclick="absenManual('${m.id}', 'HADIR')" class="w-8 h-8 rounded-lg bg-emerald-100 text-emerald-600 hover:bg-emerald-600 hover:text-white transition-all flex items-center justify-center" title="Hadir"><i class="fas fa-check text-[10px]"></i></button>
+                        <button onclick="absenManual('${m.id}', 'IZIN')" class="w-8 h-8 rounded-lg bg-amber-100 text-amber-600 hover:bg-amber-600 hover:text-white transition-all flex items-center justify-center" title="Izin"><i class="fas fa-envelope text-[10px]"></i></button>
+                        <button onclick="absenManual('${m.id}', 'ALPA')" class="w-8 h-8 rounded-lg bg-rose-100 text-rose-600 hover:bg-rose-600 hover:text-white transition-all flex items-center justify-center" title="Alpa"><i class="fas fa-times text-[10px]"></i></button>
+                    </div>
+                </div>
+            `).join('') || `<div class="text-center py-10"><p class="text-xs font-bold text-slate-300 italic">Semua santri sudah absen.</p></div>`;
+        }
+
+        function showBigToast(nama) {
+            const t = document.getElementById('toast-success');
+            document.getElementById('toast-member-name').innerText = nama;
+            t.style.display = 'flex';
+            setTimeout(() => { t.style.display = 'none'; }, 2000);
+        }
+
+        function tambahKegiatan() {
+            const nama = document.getElementById('keg-nama').value;
+            if(!nama) return;
+            dbKegiatan.push({ 
+                id: Date.now(), nama, jam: document.getElementById('keg-jam').value, 
+                durasi: document.getElementById('keg-durasi').value, pj: document.getElementById('keg-pj').value 
+            });
+            save();
+            ['keg-nama','keg-jam','keg-durasi','keg-pj'].forEach(i => document.getElementById(i).value='');
+        }
+
+        function editKegiatan(id) {
+            const k = dbKegiatan.find(x => x.id === id);
+            if(!k) return;
+            Swal.fire({
+                title: 'Edit Sesi Kegiatan',
+                html: `
+                    <input id="swal-keg-nama" class="swal2-input" placeholder="Nama Kegiatan" value="${k.nama}">
+                    <input id="swal-keg-jam" type="time" class="swal2-input" value="${k.jam}">
+                    <input id="swal-keg-durasi" class="swal2-input" placeholder="Durasi" value="${k.durasi}">
+                    <input id="swal-keg-pj" class="swal2-input" placeholder="PJ" value="${k.pj}">
+                `,
+                showCancelButton: true,
+                confirmButtonText: 'Simpan Perubahan',
+                confirmButtonColor: '#059669',
+                preConfirm: () => {
+                    return {
+                        nama: document.getElementById('swal-keg-nama').value,
+                        jam: document.getElementById('swal-keg-jam').value,
+                        durasi: document.getElementById('swal-keg-durasi').value,
+                        pj: document.getElementById('swal-keg-pj').value
+                    }
+                }
+            }).then(r => {
+                if(r.isConfirmed) {
+                    const idx = dbKegiatan.findIndex(x => x.id === id);
+                    dbKegiatan[idx] = { ...dbKegiatan[idx], ...r.value };
+                    save();
+                }
+            });
+        }
+
+        function tambahMember() {
+            const name = document.getElementById('reg-nama').value;
+            if(!name) return;
+            dbMember.push({ 
+                id: 'DM-' + Date.now(), 
+                nama: name, 
+                alamat: document.getElementById('reg-alamat').value, 
+                kelas: document.getElementById('reg-kelas').value, 
+                kamar: document.getElementById('reg-kamar').value 
+            });
+            save();
+            ['reg-nama','reg-alamat','reg-kelas','reg-kamar'].forEach(i => document.getElementById(i).value='');
+            Swal.fire('Berhasil', 'Santri berhasil ditambahkan!', 'success');
+        }
+
+        function editPengumuman() {
+            Swal.fire({ title: 'Update Pengumuman', input: 'textarea', inputValue: infoLembaga, confirmButtonColor: '#059669' }).then(r => { if(r.isConfirmed) { infoLembaga = r.value; save(); } });
+        }
+
+        function renderAll() {
+            const tglSkrg = new Date().toISOString().split('T')[0];
+            const hadirHariIni = dbAbsen.filter(a => a.tanggal === tglSkrg && a.status === 'HADIR').length;
+            document.getElementById('dash-total').innerText = dbMember.length;
+            document.getElementById('dash-hadir').innerText = hadirHariIni;
+            document.getElementById('dash-alpa').innerText = dbMember.length - hadirHariIni;
+            document.getElementById('info-text').innerText = infoLembaga;
+            
+            const currentSelected = document.getElementById('select-sesi').value;
+            const sesiOptions = dbKegiatan.map(k => `<option value="${k.nama}">${k.nama}</option>`).join('');
+            document.getElementById('select-sesi').innerHTML = sesiOptions;
+            document.getElementById('filter-sesi').innerHTML = '<option value="Semua">Semua Sesi</option>' + sesiOptions;
+
+            if (currentSelected) document.getElementById('select-sesi').value = currentSelected;
+
+            document.getElementById('print-area').innerHTML = dbMember.map(m => `
+                <div class="glass-card p-6 text-center border-t-8 border-emerald-600 shadow-lg relative group bg-white">
+                    <button onclick="hapusMember('${m.id}')" class="absolute top-2 right-2 text-rose-300 hover:text-rose-600 no-print opacity-0 group-hover:opacity-100 transition-all"><i class="fas fa-times-circle"></i></button>
+                    <div class="bg-white p-2 rounded-2xl mb-4 inline-block shadow-sm" id="qr-${m.id}"></div>
+                    <h4 class="font-black uppercase italic text-sm text-slate-800">${m.nama}</h4>
+                    <p class="text-[9px] font-bold text-emerald-400 mt-1 uppercase tracking-widest">${m.kelas} • KM ${m.kamar}</p>
+                </div>`).join('');
+            dbMember.forEach(m => {
+                const qrCont = document.getElementById(`qr-${m.id}`);
+                if(qrCont) { qrCont.innerHTML = ""; new QRCode(qrCont, { text: m.id, width: 140, height: 140 }); }
+            });
+
+            document.getElementById('list-kegiatan').innerHTML = dbKegiatan.map(k => `
+                <div class="p-6 bg-white border border-slate-100 rounded-3xl flex justify-between items-center shadow-sm hover:shadow-md transition-all">
+                    <div>
+                        <p class="font-black text-emerald-600 uppercase italic leading-none mb-1">${k.nama}</p>
+                        <p class="text-[10px] font-bold text-slate-400 uppercase tracking-tighter">${k.jam} • Durasi ${k.durasi}</p>
+                        <p class="text-[9px] font-black text-slate-300 uppercase mt-2">PJ: ${k.pj}</p>
+                    </div>
+                    <div class="flex gap-2">
+                        <button onclick="editKegiatan(${k.id})" class="no-print w-8 h-8 rounded-full bg-emerald-50 text-emerald-500 hover:bg-emerald-500 hover:text-white transition-all flex items-center justify-center"><i class="fas fa-pen text-xs"></i></button>
+                        <button onclick="dbKegiatan = dbKegiatan.filter(x=>x.id!==${k.id}); save();" class="no-print w-8 h-8 rounded-full bg-rose-50 text-rose-500 hover:bg-rose-500 hover:text-white transition-all flex items-center justify-center"><i class="fas fa-trash text-xs"></i></button>
+                    </div>
+                </div>`).join('');
+        }
+
+        function hapusMember(id) {
+            Swal.fire({ title: 'Hapus Santri?', text: "Data absensi santri ini akan tetap ada namun kartu akan dihapus.", icon: 'warning', showCancelButton: true, confirmButtonColor: '#e11d48' }).then(r => { if(r.isConfirmed) { dbMember = dbMember.filter(x => x.id !== id); save(); } });
+        }
+
+        function renderLaporan() {
+            const filterTgl = document.getElementById('filter-tgl').value;
+            const filterSesi = document.getElementById('filter-sesi').value;
+            const filteredData = dbMember.map(m => {
+                let logs = dbAbsen.filter(a => a.id === m.id && a.tanggal === filterTgl);
+                if(filterSesi !== "Semua") logs = logs.filter(a => a.sesi === filterSesi);
+                return { ...m, log: logs[0] || null };
+            });
+
+            document.getElementById('table-laporan-body').innerHTML = filteredData.map(m => {
+                let statusBadge = '';
+                if(!m.log) statusBadge = '<span class="px-5 py-2 rounded-2xl text-[10px] font-black uppercase italic bg-rose-100 text-rose-600">ALPA</span>';
+                else if(m.log.status === 'HADIR') statusBadge = '<span class="px-5 py-2 rounded-2xl text-[10px] font-black uppercase italic bg-emerald-500 text-white">HADIR</span>';
+                else if(m.log.status === 'IZIN') statusBadge = '<span class="px-5 py-2 rounded-2xl text-[10px] font-black uppercase italic bg-amber-400 text-white">IZIN</span>';
+                else statusBadge = '<span class="px-5 py-2 rounded-2xl text-[10px] font-black uppercase italic bg-rose-100 text-rose-600">ALPA</span>';
+
+                return `
+                <tr class="hover:bg-emerald-50/30 transition-all cursor-pointer group" onclick="lihatDetailMember('${m.id}')">
+                    <td class="p-8"><p class="font-black text-slate-800 uppercase text-sm group-hover:text-emerald-600 transition-colors">${m.nama}</p><p class="text-[9px] font-bold text-slate-300 tracking-widest mt-1">ID: ${m.id} • KLIK UNTUK RIWAYAT</p></td>
+                    <td class="p-8 text-xs font-bold text-slate-400 italic">${m.kelas} / KM ${m.kamar}</td>
+                    <td class="p-8 text-center">${statusBadge}</td>
+                    <td class="p-8 text-right text-xs font-black text-emerald-600">${m.log ? m.log.waktu : '--:--'}</td>
+                </tr>`}).join('');
+        }
+
+        function lihatDetailMember(id) {
+            const m = dbMember.find(x => x.id === id); if(!m) return;
+            const logs = dbAbsen.filter(a => a.id === id);
+            let htmlContent = `<div class="text-left space-y-4 pt-4"><div class="bg-slate-50 p-6 rounded-[2rem] border border-slate-100"><p class="text-[10px] font-black text-emerald-600 uppercase tracking-widest mb-1">Informasi Terdaftar</p><p class="font-bold text-slate-700 text-lg">${m.nama}</p><p class="text-xs text-slate-400 font-bold">${m.alamat || 'Alamat Belum Diisi'}</p><p class="text-xs text-emerald-400 font-black mt-2 uppercase tracking-tighter">${m.kelas} — KAMAR ${m.kamar}</p></div><div><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest mb-3 px-2">10 Aktivitas Terakhir</p><div class="max-h-60 overflow-y-auto space-y-2 pr-2">${logs.length > 0 ? logs.slice(0, 10).map(l => `<div class="flex justify-between items-center p-3 bg-white border border-slate-50 rounded-2xl shadow-sm"><div><p class="text-[11px] font-black text-slate-700 uppercase">${l.sesi}</p><p class="text-[9px] font-bold text-slate-400">${l.tanggal}</p></div><span class="${l.status==='HADIR'?'text-emerald-600':l.status==='IZIN'?'text-amber-500':'text-rose-500'} font-black text-xs">${l.status} - ${l.waktu}</span></div>`).join('') : '<div class="text-center p-8 bg-rose-50 rounded-3xl"><p class="text-xs text-rose-400 font-black italic">Belum ada riwayat kehadiran.</p></div>'}</div></div><div class="pt-4 border-t border-slate-100 flex justify-between items-center px-2"><p class="text-[10px] font-black text-slate-400 uppercase tracking-widest">Total Kehadiran</p><p class="text-4xl font-black text-emerald-600">${logs.filter(l=>l.status==='HADIR').length} <span class="text-[10px] text-slate-300">KALI</span></p></div></div>`;
+            Swal.fire({ title: 'DETAIL SANTRI', html: htmlContent, showConfirmButton: false, showCloseButton: true, width: '500px', customClass: { popup: 'rounded-[3rem]' } });
+        }
+
+        function renderRekap(tipe) {
+            const now = Date.now();
+            let range;
+            if(tipe === 'harian') range = 24 * 60 * 60 * 1000;
+            else if(tipe === 'mingguan') range = 7 * 24 * 60 * 60 * 1000;
+            else range = 30 * 24 * 60 * 60 * 1000;
+
+            const rekap = dbMember.map(m => {
+                const logs = dbAbsen.filter(a => a.id === m.id && (now - a.timestamp) < range);
+                const hadir = logs.filter(l => l.status === 'HADIR').length;
+                const izin = logs.filter(l => l.status === 'IZIN').length;
+                const alpa = logs.filter(l => l.status === 'ALPA').length;
+                return { ...m, hadir, izin, alpa };
+            }).sort((a,b) => b.hadir - a.hadir);
+
+            Swal.fire({ 
+                title: `REKAP ${tipe.toUpperCase()}`, 
+                html: `<div class="text-left mt-4 space-y-2 max-h-96 overflow-y-auto pr-2">
+                    ${rekap.map((r, idx) => `
+                        <div class="p-4 bg-slate-50 rounded-2xl flex flex-col gap-2">
+                            <div class="flex items-center gap-3">
+                                <span class="w-6 h-6 rounded-full bg-slate-800 text-white text-[10px] flex items-center justify-center font-bold">${idx+1}</span>
+                                <span class="font-black text-xs uppercase text-slate-700 truncate">${r.nama}</span>
+                            </div>
+                            <div class="flex justify-between pl-9">
+                                <span class="text-[9px] font-black text-emerald-600">HADIR: ${r.hadir}</span>
+                                <span class="text-[9px] font-black text-amber-500">IZIN: ${r.izin}</span>
+                                <span class="text-[9px] font-black text-rose-500">ALPA: ${r.alpa}</span>
+                            </div>
+                        </div>`).join('')}
+                </div>`, 
+                confirmButtonText: 'Tutup Laporan', 
+                confirmButtonColor: '#059669', 
+                customClass: { popup: 'rounded-[3rem]' } 
+            });
+        }
+
+        setInterval(() => {
+            const now = new Date();
+            document.getElementById('live-clock').innerText = now.toLocaleTimeString('id-ID');
+            document.getElementById('live-date').innerText = now.toLocaleDateString('id-ID', {weekday:'long', day:'numeric', month:'long', year:'numeric'});
+            
+            const timeStr = now.getHours().toString().padStart(2, '0') + ":" + now.getMinutes().toString().padStart(2, '0');
+            const currentSesi = [...dbKegiatan].reverse().find(k => timeStr >= k.jam) || dbKegiatan[0];
+            
+            if(currentSesi) {
+                document.getElementById('dash-sesi').innerText = currentSesi.nama;
+                document.getElementById('dash-pj').innerText = "PJ: " + currentSesi.pj;
+
+                if(isFirstLoad) {
+                    document.getElementById('select-sesi').value = currentSesi.nama;
+                    isFirstLoad = false;
+                    renderSiswaBelumAbsen();
+                }
+            }
+        }, 1000);
+
+        renderAll();
+    </script>
+</body>
+</html>
